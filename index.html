@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor Financeiro Inteligente</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-principal: #0b0f19;
+            --bg-card: #151d30;
+            --bg-input: #1f293d;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 900px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .app-container {
+                grid-template-columns: 1fr 1fr;
+            }
+            .full-width {
+                grid-column: span 2;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        h1, h2, h3 {
+            margin-top: 0;
+            font-weight: 600;
+        }
+
+        h1 {
+            text-align: center;
+            background: linear-gradient(45deg, var(--accent-purple), #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
+        }
+
+        .flex-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--accent-purple), #7c3aed);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent-red), #dc2626);
+        }
+
+        /* Indicadores de Painel */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .indicator {
+            background-color: var(--bg-input);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            border-left: 4px solid var(--accent-purple);
+        }
+
+        .indicator.positivo { border-left-color: var(--accent-green); }
+        .indicator.negativo { border-left-color: var(--accent-red); }
+
+        .indicator-val {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        /* Lista de Transações */
+        .history-list {
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background-color: var(--bg-input);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-right: 4px solid var(--accent-purple);
+        }
+
+        .history-item.entrada { border-right-color: var(--accent-green); }
+        .history-item.saida { border-right-color: var(--accent-red); }
+
+        .history-info div { font-size: 0.95rem; }
+        .history-info span { font-size: 0.75rem; color: var(--text-muted); }
+
+        .delete-btn {
+            background: transparent;
+            color: var(--accent-red);
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            width: auto;
+            padding: 0 5px;
+        }
+
+        /* Meta Widget */
+        .meta-progress-bar {
+            background-color: var(--bg-input);
+            border-radius: 10px;
+            height: 20px;
+            width: 100%;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .meta-progress-fill {
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-green));
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .chart-container {
+            position: relative;
+            margin: auto;
+            height: 220px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="full-width">
+        <h1>Gf | Gestor Inteligente</h1>
+        <p style="text-align: center; color: var(--text-muted); margin: 0;">Foco absoluto em redução de gastos e metas permanentes</p>
+    </div>
+
+    <div class="card full-width">
+        <h2>Resumo Financeiro</h2>
+        <div class="dashboard-grid">
+            <div class="indicator positivo">
+                <label>Total Entradas</label>
+                <div class="indicator-val" id="dash-entradas">R$ 0,00</div>
+            </div>
+            <div class="indicator negativo">
+                <label>Total Saídas</label>
+                <div class="indicator-val" id="dash-saidas">R$ 0,00</div>
+            </div>
+            <div class="indicator" id="dash-saldo-status">
+                <label>Saldo Líquido</label>
+                <div class="indicator-val" id="dash-saldo">R$ 0,00</div>
+            </div>
+            <div class="indicator">
+                <label>Taxa de Economia</label>
+                <div class="indicator-val" id="dash-taxa">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Adicionar Transação</h2>
+        <label for="trans-tipo">Tipo</label>
+        <select id="trans-tipo">
+            <option value="entrada">Entrada (Renda / Ganho)</option>
+            <option value="saida" selected>Saída (Gasto / Despesa)</option>
+        </select>
+
+        <label for="trans-desc">Descrição / Local</label>
+        <input type="text" id="trans-desc" placeholder="Ex: Mercado Compre Bem, Doce da vendinha">
+
+        <label for="trans-valor">Valor (R$)</label>
+        <input type="number" id="trans-valor" step="0.01" placeholder="0,00">
+
+        <button onclick="adicionarTransacao()">Registrar Item</button>
+    </div>
+
+    <div class="card">
+        <h2>Meta de Economia Mensal</h2>
+        <label for="meta-valor">Quanto quer poupar este mês? (R$)</label>
+        <div class="flex-group">
+            <input type="number" id="meta-valor" placeholder="Ex: 1000" oninput="salvarMeta()">
+        </div>
+        
+        <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.9rem;">
+            <span>Progresso da Meta:</span>
+            <span id="meta-status-txt">Poupado: R$ 0,00 / R$ 0,00</span>
+        </div>
+        <div class="meta-progress-bar">
+            <div class="meta-progress-fill" id="meta-bar"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Distribuição do seu Dinheiro</h2>
+        <div class="chart-container">
+            <canvas id="financeChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>Extrato Separado</h2>
+            <button class="btn-danger" style="width: auto; padding: 6px 12px; font-size: 0.8rem;" onclick="limparTudo()">Zerar Dados</button>
+        </div>
+        <div class="history-list" id="historico-itens">
+            </div>
+    </div>
+
+</div>
+
+<script>
+    // Inicialização do Estado carregando dados guardados no navegador
+    let transacoes = JSON.parse(localStorage.getItem('gf_transacoes')) || [];
+    let metaEconomia = parseFloat(localStorage.getItem('gf_meta')) || 0;
+    let financeChart;
+
+    // Inicializar o App
+    window.onload = function() {
+        document.getElementById('meta-valor').value = metaEconomia > 0 ? metaEconomia : '';
+        inicializarGrafico();
+        atualizarInterface
